@@ -587,6 +587,7 @@
   </div>
   <div class="stage">
     <canvas id="clipCanvas" class="anim-canvas light" width="400" height="250" aria-label="Short clip"></canvas>
+    <canvas id="clip3dCanvas" class="anim-canvas light" width="800" height="500" aria-label="Fox showing the action" style="display:none;"></canvas>
     <div class="action-row" id="clipPicker"></div>
     <div class="action-row">
       <button class="pill-btn accent" id="clipPlayBtn" onclick="playClip()">▶ Watch <span class="rep-dots" id="clipDots"></span></button>
@@ -2035,7 +2036,12 @@ function updateClipDots(){
   document.getElementById('clipPlayBtn').classList.toggle('capped', n>=MAX_REPEATS);
 }
 function drawClipFrame(id, t, final){
-  const cv = document.getElementById('clipCanvas'); if(!cv) return;
+  const c2 = document.getElementById('clipCanvas'), c3 = document.getElementById('clip3dCanvas');
+  if(window.Clip3D && window.Clip3D.ok && c3){
+    c3.style.display = 'block'; if(c2) c2.style.display = 'none';
+    window.Clip3D.draw(id, t, final); return;
+  }
+  const cv = c2; if(!cv) return;
   const ctx = cv.getContext('2d'); const W=cv.width, H=cv.height;
   ctx.clearRect(0,0,W,H);
   ctx.fillStyle='#FBF6F0'; ctx.fillRect(0,0,W,H);
@@ -2106,6 +2112,7 @@ function playClip(){
   };
   clipRAF = requestAnimationFrame(step);
 }
+document.addEventListener('clip3d-ready', ()=>{ if(document.getElementById('mod-clips').classList.contains('active')) selectClip(clipIdx); });
 function clipDone(){
   const c = CLIPS[clipIdx];
   if(clipDoneSet[c.id]) return;
@@ -2120,6 +2127,125 @@ if('serviceWorker' in navigator){
     navigator.serviceWorker.register('sw.js').catch(()=>{ /* app still works online without it */ });
   });
 }
+</script>
+<script type="module">
+/* 3D fox buddy for Watch and Copy. Drawn in code with three.js (bundled locally, no video files).
+   If WebGL isn't available, the page keeps using the simple emoji clips. */
+try{
+const T = await import('./three-lite.js');
+const cv = document.getElementById('clip3dCanvas');
+const renderer = new T.WebGLRenderer({canvas:cv, antialias:true});
+renderer.outputColorSpace = T.SRGBColorSpace;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+renderer.setSize(800,500,false);
+renderer.setClearColor(0xFBF6F0,1);
+const scene = new T.Scene();
+const cam = new T.PerspectiveCamera(32, 800/500, 0.1, 50);
+cam.position.set(0,-0.1,9.6); cam.lookAt(0,-0.3,0);
+scene.add(new T.HemisphereLight(0xffffff,0xe8d9c8,1.35));
+const sun = new T.DirectionalLight(0xffffff,1.6); sun.position.set(3,5,6); scene.add(sun);
+
+const M = (c,r=0.65)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:0});
+const orange=M(0xE98B3C), cream=M(0xFFF3E2), dark=M(0x2F2D3A,0.4), pink=M(0xF2A0A0), white=M(0xffffff,0.3);
+const mesh=(g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);return o;};
+
+const fox = new T.Group(); scene.add(fox);
+const body = mesh(new T.SphereGeometry(0.85,32,24),orange,0,-0.9,0); body.scale.set(1,1.1,0.85); fox.add(body);
+const belly = mesh(new T.SphereGeometry(0.6,28,20),cream,0,-0.95,0.4); belly.scale.set(0.9,1,0.5); fox.add(belly);
+const head = new T.Group(); head.position.set(0,0.55,0); fox.add(head);
+const skull = mesh(new T.SphereGeometry(0.95,36,28),orange); skull.scale.set(1.12,0.95,0.95); head.add(skull);
+const cheekL = mesh(new T.SphereGeometry(0.5,24,18),cream,-0.5,-0.3,0.55); cheekL.scale.set(1,0.8,0.8); head.add(cheekL);
+const cheekR = mesh(new T.SphereGeometry(0.5,24,18),cream, 0.5,-0.3,0.55); cheekR.scale.set(1,0.8,0.8); head.add(cheekR);
+const earL = mesh(new T.ConeGeometry(0.38,0.85,24),orange,-0.7,0.95,0); earL.rotation.z=0.35; head.add(earL);
+const earR = mesh(new T.ConeGeometry(0.38,0.85,24),orange, 0.7,0.95,0); earR.rotation.z=-0.35; head.add(earR);
+head.add(mesh(new T.ConeGeometry(0.2,0.5,20),pink,-0.7,0.93,0.1).rotateZ(0.35));
+head.add(mesh(new T.ConeGeometry(0.2,0.5,20),pink, 0.7,0.93,0.1).rotateZ(-0.35));
+const nose = mesh(new T.SphereGeometry(0.15,16,12),dark,0,-0.12,0.93); nose.scale.set(1.2,0.85,0.9); head.add(nose);
+const eyeL = new T.Group(), eyeR = new T.Group();
+eyeL.position.set(-0.4,0.18,0.82); eyeR.position.set(0.4,0.18,0.82);
+for(const e of [eyeL,eyeR]){ e.add(mesh(new T.SphereGeometry(0.16,20,16),dark)); e.add(mesh(new T.SphereGeometry(0.05,10,8),white,0.05,0.06,0.13)); head.add(e); }
+const mouth = mesh(new T.SphereGeometry(0.17,20,16),dark,0,-0.45,0.86); mouth.scale.set(1.3,0.35,0.5); head.add(mouth);
+const tail = new T.Group(); tail.position.set(-0.6,-1.4,-0.5); fox.add(tail);
+const tailBody = mesh(new T.CapsuleGeometry(0.28,0.8,8,16),orange,-0.35,0.3,0); tailBody.rotation.z=0.9; tail.add(tailBody);
+const tailTip = mesh(new T.SphereGeometry(0.29,16,12),cream,-0.85,0.8,0); tail.add(tailTip);
+function makeArm(side){
+  const g = new T.Group(); g.position.set(side*0.85,-0.4,0.1);
+  g.add(mesh(new T.CapsuleGeometry(0.2,0.55,8,16),orange,0,-0.4,0));
+  g.add(mesh(new T.SphereGeometry(0.25,20,16),cream,0,-0.88,0));
+  g.rotation.order='ZXY'; fox.add(g); return g;
+}
+const armL = makeArm(-1), armR = makeArm(1);
+for(const x of [-0.4,0.4]){ fox.add(mesh(new T.SphereGeometry(0.3,16,12),cream,x,-1.95,0.2).translateZ(0.2)); }
+// soap + bubbles
+const soap = mesh(new T.SphereGeometry(0.3,20,14),M(0xF5C6E0,0.3),0.0,-0.4,1.1); soap.scale.set(1.3,0.8,0.9); soap.visible=false; scene.add(soap);
+const bubbles=[]; for(let i=0;i<10;i++){ const b=mesh(new T.SphereGeometry(0.12+0.03*(i%3),14,10),new T.MeshStandardMaterial({color:0xBFE4F5,transparent:true,opacity:0.7,roughness:0.1}),0,0,0); b.visible=false; scene.add(b); bubbles.push(b); }
+
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>x*x*(3-2*x);
+function reset(){
+  fox.position.set(0,0,0); fox.rotation.set(0,0,0); head.rotation.set(0,0,0); fox.scale.set(1,1,1);
+  armL.rotation.set(0,0,0); armR.rotation.set(0,0,0);
+  eyeL.scale.set(1,1,1); eyeR.scale.set(1,1,1); mouth.scale.set(1.3,0.35,0.5); mouth.position.y=-0.45;
+  earL.rotation.z=0.35; earR.rotation.z=-0.35; soap.visible=false; bubbles.forEach(b=>b.visible=false);
+}
+function pose(id,t,final,rm){
+  reset();
+  const s = rm ? 0 : 1;               // reduced motion: gentle, minimal movement
+  fox.position.y = s*Math.sin(t/500)*0.03;
+  tail.rotation.z = s*Math.sin(t/330)*0.25;
+  if(id==='wave'){
+    const lift = final?0: ease(clamp(t/500)) * (1-ease(clamp((t-3100)/400)));
+    armR.rotation.z = 0.15 + lift*2.55;
+    armR.rotation.x = 0;
+    if(!final) armR.rotation.z += s*Math.sin(t/140)*0.35*lift;
+    head.rotation.z = lift*0.1; head.rotation.y = lift*-0.15;
+    mouth.scale.set(1.5,0.5,0.5);
+  } else if(id==='surprise'){
+    const p = final?1: ease(clamp((t-1100)/350));
+    const q = final?1: 1-ease(clamp((t-3200)/300));
+    const k = p*q;
+    eyeL.scale.setScalar(1+0.7*k); eyeR.scale.setScalar(1+0.7*k);
+    mouth.scale.set(1.3-0.5*k, 0.35+1.0*k, 0.5); mouth.position.y=-0.45-0.08*k;
+    earL.rotation.z=0.35+0.2*k; earR.rotation.z=-0.35-0.2*k;
+    head.position.y = 0.55+0.12*k; fox.scale.setScalar(1+0.04*k);
+    armL.rotation.z = -0.15-0.9*k; armR.rotation.z = 0.15+0.9*k; armL.rotation.x=armR.rotation.x=-0.5*k;
+    if(!final) fox.position.y += s*0.18*Math.sin(clamp((t-1100)/400)*Math.PI)*k;
+    return;
+  } else if(id==='clap'){
+    const hits=[600,1400,2200]; let pulse=0;
+    for(const h of hits){ const d=t-h; if(!final && d>=0&&d<260) pulse=Math.max(pulse,1-d/260); }
+    const open = final? 0.0 : 1-clamp((t-300)/300)*1;
+    // arms forward, hands meet in front of chest; open between claps
+    const gap = final?0: (hits.some(h=>t>h-250&&t<h+60)? 0 : 0.35);
+    const apart = final?0.0: clamp(((t%800)-0)/800);
+    let phase = 0; // 0 = hands together, 1 = apart
+    if(!final){ let near=1e9; for(const h of hits) near=Math.min(near,Math.abs(t-h)); phase = clamp(near/350); if(t<300||t>2700) phase=0.6; }
+    armL.rotation.x = armR.rotation.x = -1.35;
+    armL.rotation.z = -(0.28+0.45*phase)+0.0; armR.rotation.z = (0.28+0.45*phase);
+    armL.rotation.z = Math.min(armL.rotation.z,-0.06); armR.rotation.z=Math.max(armR.rotation.z,0.06);
+    fox.scale.setScalar(1+0.03*pulse); mouth.scale.set(1.6,0.6,0.5);
+    // chest-level hands: nudge arms up a little
+    if(final){ armL.rotation.z=-0.7; armR.rotation.z=0.7; armL.rotation.x=armR.rotation.x=0; }
+  } else if(id==='wash'){
+    const rub = final?0: Math.sin(t/160);
+    armL.rotation.x = armR.rotation.x = -1.2 - (final?0:0.05*rub);
+    armL.rotation.z = -0.55 + (final?0.5:0.06*rub); armR.rotation.z = 0.55 - (final?0.5:0.06*rub);
+    armL.position.y = armR.position.y = -0.4 + (final?0:0.05*rub);
+    mouth.scale.set(1.5,0.5,0.5);
+    if(!final){
+      soap.visible = t>200 && t<1400; soap.position.set(0.1+Math.sin(t/160)*0.1,-0.35,1.15);
+      bubbles.forEach((b,i)=>{ const ph=(((t-500)/2000)+i/10)%1; if(t<500||ph<0){b.visible=false;return;} b.visible=true;
+        b.position.set(-0.7+((i*37)%14)/10+Math.sin(ph*6+i)*0.12, -0.7+ph*2.2, 1.0+((i*13)%7)/20);
+        b.material.opacity = 0.75*(1-ph); });
+    }
+  }
+}
+window.Clip3D = {
+  ok:true,
+  draw(id,t,final){ pose(id,t,final,window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); renderer.render(scene,cam); }
+};
+document.dispatchEvent(new Event('clip3d-ready'));
+}catch(err){ window.Clip3D = null; }
 </script>
 </body>
 </html>
