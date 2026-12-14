@@ -149,8 +149,8 @@
   .swatch{ width:44px; height:44px; border-radius:50%; border:3px solid white; box-shadow:0 0 0 2px var(--line); cursor:pointer; }
   #mod-intro .pill-btn.selected, #mod-clips .pill-btn.selected{ outline:3px solid var(--accent); background:var(--accent-soft); }
   .swatch.selected{ box-shadow:0 0 0 4px var(--accent); }
-  .letter-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; max-width:360px; width:100%; }
-  .letter-grid button{ font-family:var(--font-display); font-weight:700; font-size:1.1rem; padding:8px 0; border-radius:12px; border:2px solid var(--line); background:var(--card); color:var(--ink); }
+  .letter-grid{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:440px; width:100%; }
+  .letter-grid button{ font-family:var(--font-display); font-weight:700; font-size:1.05rem; padding:8px 16px; border-radius:12px; border:2px solid var(--line); background:var(--card); color:var(--ink); }
   .letter-grid button.selected{ background:var(--accent); color:white; border-color:var(--accent); }
   .say-card{ text-align:center; display:none; }
   .say-card.show{ display:block; }
@@ -548,7 +548,7 @@
   </div>
   <div class="module-title">
     <h2>🎬 My Intro</h2>
-    <p>Make your very own opening. Pick, then press play.</p>
+    <p>Make your very own opening with your name. Pick, then press play.</p>
   </div>
   <div class="stage">
     <canvas id="introCanvas" class="anim-canvas" width="400" height="250" aria-label="Your intro"></canvas>
@@ -556,11 +556,11 @@
       <button class="pill-btn accent" id="introPlayBtn" onclick="playIntro()">▶ Play <span class="rep-dots" id="introDots"></span></button>
     </div>
     <div class="big-card say-card" id="introSayCard">
-      <div class="say-big" id="introSayText">A.K.</div>
-      <div>Say the letters out loud!</div>
+      <div class="say-big" id="introSayText">Alex</div>
+      <div>Say it out loud!</div>
       <div class="action-row" style="margin-top:14px;">
         <button class="pill-btn ghost" onclick="speakIntroLetters()">🔊 Hear it</button>
-        <button class="pill-btn primary" id="introDoneBtn" onclick="introSaid()">I said the letters!</button>
+        <button class="pill-btn primary" id="introDoneBtn" onclick="introSaid()">I said it!</button>
       </div>
     </div>
     <div class="big-card">
@@ -1803,25 +1803,22 @@ const INTRO_DURATION = 3600;
 const INTRO_COLORS = ['#F2B84B','#E8836B','#6BBF8F','#5FA8D3','#B58AD9','#F2F2F2'];
 const INTRO_SHAPES = [['circle','⚪ Circle'],['star','⭐ Star'],['triangle','🔺 Triangle'],['square','⬜ Square'],['heart','💛 Heart']];
 const INTRO_SOUNDS = [['none','🔇 Silent'],['chime','🔔 Chime'],['drum','🥁 Drum'],['bells','🎐 Bells']];
-let intro = { who:'AK', letter:'A', shape:'star', color:INTRO_COLORS[0], sound:'none' };
+let intro = { who:'AK', word:'Star', shape:'star', color:INTRO_COLORS[0], sound:'none' };
 let introPlays = 0, introSaidDone = false, introPlaying = false;
 
+const INTRO_WORDS = ['Mom','Dad','Home','Star','Sun','Moon','Cat','Dog','Ball','Love','Play','Happy','Water','Car'];
 function introText(){
-  if(intro.who==='AK') return 'A.K.';
-  if(intro.who==='LM') return 'L.M.';
-  return intro.letter;
+  if(intro.who==='AK') return 'Alex';
+  if(intro.who==='LM') return 'Liam';
+  return intro.word;
 }
-function introSpoken(){
-  if(intro.who==='AK') return 'A. K.';
-  if(intro.who==='LM') return 'L. M.';
-  return intro.letter;
-}
+function introSpoken(){ return introText(); }
 function renderIntroScreen(){
   stopIntroAndClips();
   introPlays = 0; introSaidDone = false; introPlaying = false;
   const who = document.getElementById('introWho');
   who.innerHTML = '';
-  [['AK','A.K.'],['LM','L.M.'],['custom','Pick a letter']].forEach(([k,l])=>{
+  [['AK','Alex'],['LM','Liam'],['custom','Pick a word']].forEach(([k,l])=>{
     const b = document.createElement('button');
     b.className = 'pill-btn ghost'+(intro.who===k?' selected':'');
     b.textContent = l;
@@ -1829,13 +1826,13 @@ function renderIntroScreen(){
     who.appendChild(b);
   });
   const grid = document.getElementById('introLetters');
-  grid.style.display = intro.who==='custom' ? 'grid' : 'none';
+  grid.style.display = intro.who==='custom' ? 'flex' : 'none';
   grid.innerHTML = '';
-  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(ch=>{
+  INTRO_WORDS.forEach(ch=>{
     const b = document.createElement('button');
     b.textContent = ch;
-    if(intro.letter===ch) b.className='selected';
-    b.onclick = ()=>{ intro.letter=ch; introChanged(); };
+    if(intro.word===ch) b.className='selected';
+    b.onclick = ()=>{ intro.word=ch; introChanged(); };
     grid.appendChild(b);
   });
   const sh = document.getElementById('introShapes'); sh.innerHTML='';
@@ -1918,8 +1915,10 @@ function drawIntroFrame(t, final){
   // letters
   const txt = introText();
   ctx.globalAlpha = textP;
-  ctx.font = '800 '+(txt.length>2?44:56)+'px "Baloo 2", system-ui, sans-serif';
+  let fs = 52;
   ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font = '800 '+fs+'px "Baloo 2", system-ui, sans-serif';
+  while(fs>22 && ctx.measureText(txt).width > R*1.45){ fs-=2; ctx.font = '800 '+fs+'px "Baloo 2", system-ui, sans-serif'; }
   const ty = cy + 6 + (1-textP)*14;
   ctx.fillStyle = '#2F2D3A';
   if(intro.color==='#2F2D3A') ctx.fillStyle='#fff';
