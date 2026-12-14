@@ -148,6 +148,8 @@
   .swatch-row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
   .swatch{ width:44px; height:44px; border-radius:50%; border:3px solid white; box-shadow:0 0 0 2px var(--line); cursor:pointer; }
   #mod-intro .pill-btn.selected, #mod-clips .pill-btn.selected{ outline:3px solid var(--accent); background:var(--accent-soft); }
+  .join-chip.refuse{ animation:slotShake .4s ease; }
+  .join-chip{ font-size:1.25rem; min-width:84px; }
   .swatch.selected{ box-shadow:0 0 0 4px var(--accent); }
   .letter-grid{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:440px; width:100%; }
   .letter-grid button{ font-family:var(--font-display); font-weight:700; font-size:1.05rem; padding:8px 16px; border-radius:12px; border:2px solid var(--line); background:var(--card); color:var(--ink); }
@@ -155,6 +157,22 @@
   .say-card{ text-align:center; display:none; }
   .say-card.show{ display:block; }
   .say-card .say-big{ font-family:var(--font-display); font-weight:800; font-size:2rem; color:var(--accent); margin-bottom:6px; }
+
+  /* ---- Creativity Corner stages ---- */
+  .stage-label{ font-family:var(--font-display); font-weight:800; font-size:1.05rem; color:var(--intro); text-align:center; margin:6px 0 2px; }
+  .stage-block{ max-width:640px; margin:0 auto 18px; width:100%; }
+  .tile.locked{ opacity:.45; }
+  .tile .done-badge{ position:absolute; top:8px; right:12px; font-size:1.1rem; }
+  .tile{ position:relative; }
+  .swatch-row.big .swatch{ width:52px; height:52px; }
+  .art-wrap{ width:100%; max-width:520px; background:#FBF6F0; border-radius:22px; box-shadow:var(--shadow); padding:10px; }
+  .art-wrap svg{ width:100%; height:auto; display:block; touch-action:manipulation; }
+  .art-wrap .region{ cursor:pointer; stroke:#2F2D3A; stroke-width:2.5; stroke-linejoin:round; transition:fill .25s ease; }
+  .parent-note-small{ font-size:.85rem; color:#6b6b6b; text-align:center; max-width:420px; }
+  .swatch.cue{ box-shadow:0 0 0 5px #F2B84B; }
+  .art-wrap .region.cue{ stroke:#F2B84B; stroke-width:6; }
+  .art-wrap .region.refuse{ animation:binNudge .45s ease; }
+  .choice-row{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
   .praise-toast{ position:fixed; left:50%; bottom:32px; transform:translate(-50%,20px); background:var(--ink); color:white;
     padding:14px 26px; border-radius:999px; font-family:var(--font-display); font-weight:700; font-size:1.05rem;
     box-shadow:0 12px 30px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:all .3s ease; z-index:50; display:flex; gap:8px; align-items:center;}
@@ -317,10 +335,10 @@
       <div class="label">Photo Hunt</div>
       <div class="sub">Name real things</div>
     </button>
-    <button class="tile intro" onclick="openModule('intro')">
-      <div class="icon-wrap">🎬</div>
-      <div class="label">My Intro</div>
-      <div class="sub">Make your own opening</div>
+    <button class="tile intro" onclick="openModule('creative')">
+      <div class="icon-wrap">🎨</div>
+      <div class="label">Creativity Corner</div>
+      <div class="sub">Make and imagine</div>
     </button>
     <button class="tile clips" onclick="openModule('clips')">
       <div class="icon-wrap">🎞️</div>
@@ -382,6 +400,14 @@
       <div class="action-row">
         <button class="pill-btn ghost" id="readSentenceBtn" onclick="speakSentence()">🔊 Read my sentence</button>
         <button class="pill-btn ghost" onclick="clearSentence()">↩️ Start over</button>
+      </div>
+    </div>
+    <div class="big-card" id="joinCard" style="display:none;">
+      <div class="opt-label" style="text-align:center;">Join the sentence</div>
+      <div class="sentence-strip" id="joinStrip"></div>
+      <div class="action-row" id="joinBank"></div>
+      <div class="action-row" style="margin-top:10px;">
+        <button class="pill-btn ghost" id="joinHearBtn" onclick="speakJoin()" style="display:none;">🔊 Hear it <span class="rep-dots" id="joinDots"></span></button>
       </div>
     </div>
     <div class="action-row">
@@ -541,9 +567,81 @@
   <footer class="tip" id="photoFooter">Nothing is uploaded or saved — the photo is looked at right on this device, then thrown away.</footer>
 </section>
 
-<section id="mod-intro" class="screen theme-intro">
+<section id="mod-creative" class="screen theme-intro">
   <div class="topbar">
     <button class="home-btn accent-border" onclick="goHome()">🏠 Home</button>
+    <div class="star-jar">⭐ <span id="starCountTop10">0</span></div>
+  </div>
+  <div class="module-title">
+    <h2>🎨 Creativity Corner</h2>
+    <p>Make something of your own</p>
+  </div>
+  <div class="stage" id="creativeHub"></div>
+</section>
+
+<section id="mod-sand" class="screen theme-intro">
+  <div class="topbar">
+    <button class="home-btn accent-border" onclick="openModule('creative')">🎨 Back</button>
+    <div class="star-jar">⭐ <span id="starCountTop11">0</span></div>
+  </div>
+  <div class="module-title">
+    <h2>🏖️ Calm Sand</h2>
+    <p>Draw with your finger. Watch it fade away.</p>
+  </div>
+  <div class="stage">
+    <canvas id="sandCanvas" class="anim-canvas light" width="800" height="500" style="touch-action:none;" aria-label="Drawing area"></canvas>
+    <div class="parent-note-small">Just for calming. It has no goal and doesn't count towards unlocking.</div>
+  </div>
+</section>
+
+<section id="mod-colour" class="screen theme-intro">
+  <div class="topbar">
+    <button class="home-btn accent-border" onclick="openModule('creative')">🎨 Back</button>
+    <div class="star-jar">⭐ <span id="starCountTop12">0</span></div>
+  </div>
+  <div class="module-title">
+    <h2>🖍️ Colour In</h2>
+    <p>Listen, pick the colour, tap the part.</p>
+  </div>
+  <div class="stage">
+    <div class="sentence-strip" id="colourInstr"></div>
+    <div class="action-row">
+      <button class="pill-btn ghost" id="colourHearBtn" onclick="speakColourInstr()">🔊 Say it again <span class="rep-dots" id="colourDots"></span></button>
+    </div>
+    <div class="art-wrap" id="colourArt"></div>
+    <div class="swatch-row big" id="colourPalette"></div>
+    <div class="action-row">
+      <button class="pill-btn ghost" onclick="nextColourPicture()">➡️ Next picture</button>
+    </div>
+  </div>
+</section>
+
+<section id="mod-dress" class="screen theme-intro">
+  <div class="topbar">
+    <button class="home-btn accent-border" onclick="openModule('creative')">🎨 Back</button>
+    <div class="star-jar">⭐ <span id="starCountTop13">0</span></div>
+  </div>
+  <div class="module-title">
+    <h2>🦊 Dress the Fox</h2>
+    <p>Pick a hat, a hat colour and a scarf colour.</p>
+  </div>
+  <div class="stage">
+    <div class="art-wrap" id="dressArt"></div>
+    <div class="sentence-strip" id="dressStrip">Pick a hat, a colour and a scarf!</div>
+    <div class="action-row">
+      <button class="pill-btn ghost" id="dressHearBtn" style="display:none;" onclick="speakDress()">🔊 Hear it <span class="rep-dots" id="dressDots"></span></button>
+    </div>
+    <div class="big-card">
+      <div class="opt-group"><div class="opt-label">Hat</div><div class="choice-row" id="dressHats"></div></div>
+      <div class="opt-group" style="margin-top:14px;"><div class="opt-label">Hat colour</div><div class="swatch-row big" id="dressHatColors"></div></div>
+      <div class="opt-group" style="margin-top:14px;"><div class="opt-label">Scarf colour</div><div class="swatch-row big" id="dressScarfColors"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="mod-intro" class="screen theme-intro">
+  <div class="topbar">
+    <button class="home-btn accent-border" onclick="openModule('creative')">🎨 Back</button>
     <div class="star-jar">⭐ <span id="starCountTop8">0</span></div>
   </div>
   <div class="module-title">
@@ -614,7 +712,7 @@ const praises = ["Awesome job! ⭐","You did it! 🎉","Great work! 🌟","Nice 
 function addStar(){
   totalStars++;
   renderJar();
-  ['starCountTop','starCountTop2','starCountTop3','starCountTop4','starCountTop5','starCountTop6','starCountTop7','starCountTop8','starCountTop9'].forEach(id=>{
+  ['starCountTop','starCountTop2','starCountTop3','starCountTop4','starCountTop5','starCountTop6','starCountTop7','starCountTop8','starCountTop9','starCountTop10','starCountTop11','starCountTop12','starCountTop13'].forEach(id=>{
     const el = document.getElementById(id);
     if(el) el.textContent = totalStars;
   });
@@ -770,6 +868,7 @@ function goHome(){
   stopIntroAndClips();
 }
 function openModule(name){
+  stopIntroAndClips();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('mod-'+name).classList.add('active');
   if(name==='speech') renderSpeechCard();
@@ -779,6 +878,10 @@ function openModule(name){
   if(name==='calm') renderCalmScreen();
   if(name==='social') setupSocial();
   if(name==='photo') renderPhotoScreen();
+  if(name==='creative') renderCreativeHub();
+  if(name==='sand') renderSandScreen();
+  if(name==='colour') renderColourScreen();
+  if(name==='dress') renderDressScreen();
   if(name==='intro') renderIntroScreen();
   if(name==='clips') renderClipsScreen();
 }
@@ -854,12 +957,12 @@ const wordsDeckLevel1 = [
   { emoji:'🔥', starter:'I see', noun:'fire', descriptors:['hot','orange','bright'] },
 ];
 const wordsDeckLevel2 = [
-  { emoji:'🌈', starter:'I see a', noun:'rainbow', descriptors:['colorful','curved','pretty'] },
-  { emoji:'🐝', starter:'I see a', noun:'bee', descriptors:['busy','yellow','buzzing'] },
-  { emoji:'⛄', starter:'I see a', noun:'snowman', descriptors:['cold','round','white'] },
-  { emoji:'🚀', starter:'I see a', noun:'rocket', descriptors:['fast','tall','loud'] },
-  { emoji:'🦋', starter:'I see a', noun:'butterfly', descriptors:['colorful','gentle','flying'] },
-  { emoji:'🌻', starter:'I see a', noun:'sunflower', descriptors:['tall','yellow','bright'] },
+  { emoji:'🌈', starter:'I see a', noun:'rainbow', join:{before:'The rainbow is colorful',joiner:'and',after:'pretty.'}, descriptors:['colorful','curved','pretty'] },
+  { emoji:'🐝', starter:'I see a', noun:'bee', join:{before:'The bee is tiny',joiner:'but',after:'it is busy.'}, descriptors:['busy','yellow','buzzing'] },
+  { emoji:'⛄', starter:'I see a', noun:'snowman', join:{before:'Is the snowman cold',joiner:'or',after:'hot?'}, descriptors:['cold','round','white'] },
+  { emoji:'🚀', starter:'I see a', noun:'rocket', join:{before:'The rocket is fast',joiner:'and',after:'loud.'}, descriptors:['fast','tall','loud'] },
+  { emoji:'🦋', starter:'I see a', noun:'butterfly', join:{before:'The butterfly is tiny',joiner:'but',after:'it can fly high.'}, descriptors:['colorful','gentle','flying'] },
+  { emoji:'🌻', starter:'I see a', noun:'sunflower', join:{before:'Is the sunflower tall',joiner:'or',after:'short?'}, descriptors:['tall','yellow','bright'] },
 ];
 function getWordsDeck(){ return currentLevel===2 ? wordsDeckLevel2 : wordsDeckLevel1; }
 let wordsIndex = 0;
@@ -878,6 +981,7 @@ function renderWordsCard(){
   updateReadButton();
   const sayBtn = document.getElementById('sayItBtn');
   if(sayBtn) sayBtn.style.display = currentLevel===2 ? 'flex' : 'none';
+  renderJoinCard(c);
   const bank = document.getElementById('wordBank');
   bank.innerHTML = '';
   c.descriptors.forEach(word=>{
@@ -935,6 +1039,49 @@ function speakSentence(){
   speak(sentenceParts.join(' '));
   sentencePlayCount++;
   updateReadButton();
+}
+
+/* ---- Level 2: joining words (and / but / or) ----
+   Errorless, like First, Then: the wrong joining word is gently refused, never marked wrong. */
+let joinDone = false, joinPlays = 0, currentJoin = null;
+function renderJoinCard(c){
+  const card = document.getElementById('joinCard');
+  joinDone = false; joinPlays = 0; currentJoin = (currentLevel===2 && c.join) ? c.join : null;
+  if(!currentJoin){ card.style.display='none'; return; }
+  card.style.display = '';
+  document.getElementById('joinHearBtn').style.display = 'none';
+  const strip = document.getElementById('joinStrip');
+  strip.textContent = currentJoin.before+' ____ '+currentJoin.after;
+  const bank = document.getElementById('joinBank'); bank.innerHTML='';
+  ['and','but','or'].forEach(w=>{
+    const b=document.createElement('button');
+    b.className='word-chip join-chip'; b.textContent=w;
+    b.onclick=()=>chooseJoiner(w,b);
+    bank.appendChild(b);
+  });
+}
+function joinSentence(){ return currentJoin.before+' '+currentJoin.joiner+' '+currentJoin.after; }
+function chooseJoiner(w,btn){
+  if(!currentJoin || joinDone) return;
+  if(w!==currentJoin.joiner){
+    btn.classList.remove('refuse'); void btn.offsetWidth; btn.classList.add('refuse');
+    return;
+  }
+  joinDone = true;
+  document.getElementById('joinStrip').textContent = joinSentence();
+  document.querySelectorAll('#joinBank .join-chip').forEach(b=>{ if(b!==btn) b.classList.add('capped'); });
+  document.getElementById('joinHearBtn').style.display = '';
+  addStar();
+  speakJoin();
+}
+function speakJoin(){
+  if(!currentJoin || !joinDone || joinPlays>=MAX_REPEATS) return;
+  speak(joinSentence()); joinPlays++; updateJoinDots();
+}
+function updateJoinDots(){
+  const d=document.getElementById('joinDots'); d.innerHTML='';
+  for(let i=0;i<MAX_REPEATS;i++){ const x=document.createElement('span'); x.className='dot'+(i<joinPlays?' on':''); d.appendChild(x); }
+  document.getElementById('joinHearBtn').classList.toggle('capped', joinPlays>=MAX_REPEATS);
 }
 function wordsGotIt(){
   addStar();
@@ -1795,6 +1942,7 @@ let introRAF = null, clipRAF = null;
 function stopIntroAndClips(){
   if(introRAF){ cancelAnimationFrame(introRAF); introRAF=null; }
   if(clipRAF){ cancelAnimationFrame(clipRAF); clipRAF=null; }
+  if(typeof sandRAF!=='undefined' && sandRAF){ cancelAnimationFrame(sandRAF); sandRAF=null; }
 }
 function easeOutBack(x){ const c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(x-1,3) + c1*Math.pow(x-1,2); }
 function clamp01(x){ return Math.max(0,Math.min(1,x)); }
@@ -1987,6 +2135,7 @@ function speakIntroLetters(){ speak(introSpoken(), 0.8); }
 function introSaid(){
   if(introSaidDone) return;
   introSaidDone = true;
+  markCreativeCleared('intro');
   document.getElementById('introDoneBtn').style.display = 'none';
   addStar();
 }
@@ -2119,6 +2268,246 @@ function clipDone(){
   clipDoneSet[c.id] = true;
   document.getElementById('clipDoneBtn').style.display='none';
   addStar();
+}
+
+/* ============================================================
+   CREATIVITY CORNER — stages
+   Stage 1: Calm Sand, Colour In.  Stage 2: Dress the Fox, My Intro.
+   Stage 2 unlocks once both Stage 1 activities are done. Earlier stages stay open.
+============================================================ */
+const CREATIVE_STAGES = [
+  {n:1, items:[['sand','🏖️','Calm Sand','Just for calming'],['colour','🖍️','Colour In','Follow the colour']]},
+  {n:2, items:[['dress','🦊','Dress the Fox','Pick and describe'],['intro','🎬','My Intro','Make your own opening']]}
+];
+const creativeCleared = new Set();
+let creativeStage2Open = false;
+function creativeToast(msg){
+  const toast = document.getElementById('praiseToast');
+  toast.textContent = msg; toast.classList.add('show');
+  clearTimeout(window._praiseTimer);
+  window._praiseTimer = setTimeout(()=>toast.classList.remove('show'), 2200);
+}
+function markCreativeCleared(key){
+  creativeCleared.add(key);
+  if(!creativeStage2Open && creativeCleared.has('colour')){
+    creativeStage2Open = true;
+    setTimeout(()=>{ creativeToast('🎉 Stage 2 unlocked!'); speak('Stage two is open!', 0.95); }, 900);
+  }
+}
+function renderCreativeHub(){
+  const hub = document.getElementById('creativeHub'); hub.innerHTML='';
+  CREATIVE_STAGES.forEach(st=>{
+    const locked = st.n===2 && !creativeStage2Open;
+    const block = document.createElement('div'); block.className='stage-block';
+    const lab = document.createElement('div'); lab.className='stage-label';
+    lab.textContent = 'Stage '+st.n+(locked?'  🔒':''); block.appendChild(lab);
+    if(st.n===1){ const nt=document.createElement('div'); nt.className='parent-note-small'; nt.style.margin='0 auto 8px'; nt.textContent='Finish Colour In to open Stage 2. Calm Sand is just for calming.'; block.appendChild(nt); }
+    const grid = document.createElement('div'); grid.className='tiles';
+    st.items.forEach(([key,icon,label,sub])=>{
+      const b = document.createElement('button'); b.className='tile intro'+(locked?' locked':'');
+      b.innerHTML = '<div class="icon-wrap">'+icon+'</div><div class="label">'+label+'</div><div class="sub">'+(locked?'Finish Colour In first':sub)+'</div>'+(creativeCleared.has(key)?'<span class="done-badge">✅</span>':'');
+      b.onclick = ()=>{ if(locked){ creativeToast('Finish Colour In first'); return; } openModule(key); };
+      grid.appendChild(b);
+    });
+    block.appendChild(grid); hub.appendChild(block);
+  });
+}
+const PAL = [['red','#E5605A'],['blue','#5FA8D3'],['yellow','#F2B84B'],['green','#6BBF8F'],['purple','#B58AD9'],['pink','#F2A0C0']];
+function buildSwatches(rowId, selected, onPick){
+  const row = document.getElementById(rowId); row.innerHTML='';
+  PAL.forEach(([name,hex])=>{
+    const b=document.createElement('button'); b.className='swatch'+(selected===name?' selected':''); b.style.background=hex;
+    b.setAttribute('aria-label',name); b.onclick=()=>onPick(name); row.appendChild(b);
+  });
+}
+function palHex(name){ const f=PAL.find(x=>x[0]===name); return f?f[1]:'#fff'; }
+
+/* ---------- Calm Sand ---------- */
+let sandRAF=null, sandStrokes=[], sandCur=null, sandCount=0, sandHue=200, sandDoneFlag=false, sandBound=false;
+const SAND_LIFE = 6000;
+function renderSandScreen(){
+  sandStrokes=[]; sandCur=null; sandCount=0; sandDoneFlag=false;
+  const cv=document.getElementById('sandCanvas');
+  if(!sandBound){
+    sandBound=true;
+    const pos=e=>{ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*cv.width/r.width, y:(e.clientY-r.top)*cv.height/r.height, t:performance.now(), h:sandHue}; };
+    cv.addEventListener('pointerdown',e=>{ e.preventDefault(); try{cv.setPointerCapture(e.pointerId);}catch(_){}
+      sandCur=[pos(e)]; sandStrokes.push(sandCur); });
+    cv.addEventListener('pointermove',e=>{ if(!sandCur) return; e.preventDefault();
+      sandHue = 190 + ((sandHue-190+0.7)%120); const p=pos(e); p.h=sandHue; sandCur.push(p);
+      if(sandCur.length>400) sandCur.shift(); });
+    const end=()=>{ if(!sandCur) return; sandCur=null; sandCount++; };
+    cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+  }
+  const ctx=cv.getContext('2d');
+  const frame=()=>{
+    const now=performance.now();
+    ctx.clearRect(0,0,cv.width,cv.height); ctx.fillStyle='#FBF6F0'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=30;
+    sandStrokes.forEach(st=>{
+      for(let i=1;i<st.length;i++){
+        const age=(now-st[i].t)/SAND_LIFE; if(age>=1) continue;
+        ctx.strokeStyle='hsla('+st[i].h+',55%,68%,'+(0.55*(1-age)).toFixed(3)+')';
+        ctx.beginPath(); ctx.moveTo(st[i-1].x,st[i-1].y); ctx.lineTo(st[i].x,st[i].y); ctx.stroke();
+      }
+    });
+    sandStrokes = sandStrokes.filter(st=>st===sandCur || (now-st[st.length-1].t)<SAND_LIFE);
+    sandRAF=requestAnimationFrame(frame);
+  };
+  sandRAF=requestAnimationFrame(frame);
+}
+
+/* ---------- Colour In ----------
+   Guided first: "Colour the sun yellow". Only the right colour on the right part is accepted;
+   anything else is gently refused (no error message). After 2 refusals the right choice is highlighted.
+   Finishing a picture's 3 instructions is what counts towards Stage 2. Then colouring is free. */
+const COLOUR_PICS = [
+  {name:'Garden', tasks:[{r:'sun',c:'yellow',label:'the sun'},{r:'roof',c:'red',label:'the roof'},{r:'door',c:'green',label:'the door'}],
+   svg:'<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">'+
+    '<rect class="region" data-r="sky" x="2" y="2" width="396" height="296" rx="14" fill="#fff"/>'+
+    '<circle class="region" data-r="sun" cx="330" cy="62" r="34" fill="#fff"/>'+
+    '<ellipse class="region" data-r="hill" cx="200" cy="300" rx="260" ry="90" fill="#fff"/>'+
+    '<rect class="region" data-r="house" x="110" y="130" width="130" height="100" fill="#fff"/>'+
+    '<polygon class="region" data-r="roof" points="95,132 175,70 255,132" fill="#fff"/>'+
+    '<rect class="region" data-r="door" x="160" y="170" width="32" height="60" rx="4" fill="#fff"/>'+
+    '<circle class="region" data-r="f1" cx="300" cy="225" r="20" fill="#fff"/>'+
+    '<circle class="region" data-r="f2" cx="350" cy="240" r="16" fill="#fff"/></svg>'},
+  {name:'Fish', tasks:[{r:'body',c:'red',label:'the fish'},{r:'tail',c:'yellow',label:'the tail'},{r:'water',c:'blue',label:'the water'}],
+   svg:'<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">'+
+    '<rect class="region" data-r="water" x="2" y="2" width="396" height="296" rx="14" fill="#fff"/>'+
+    '<ellipse class="region" data-r="sand" cx="200" cy="300" rx="260" ry="50" fill="#fff"/>'+
+    '<ellipse class="region" data-r="body" cx="190" cy="150" rx="95" ry="58" fill="#fff"/>'+
+    '<polygon class="region" data-r="tail" points="275,150 345,100 345,200" fill="#fff"/>'+
+    '<ellipse class="region" data-r="fin" cx="180" cy="100" rx="34" ry="20" fill="#fff"/>'+
+    '<circle class="region" data-r="b1" cx="90" cy="80" r="16" fill="#fff"/>'+
+    '<circle class="region" data-r="b2" cx="60" cy="125" r="11" fill="#fff"/>'+
+    '<rect class="region" data-r="weed" x="330" y="215" width="22" height="70" rx="10" fill="#fff"/></svg>'}
+];
+let colourPic=0, colourPick='red', colourDonePics=new Set(), colourSpoken={};
+let colourTask=0, colourRefusals=0, colourGuided=true, colourInstrPlays=0, colourCue=false;
+function renderColourScreen(){ colourPic=0; colourDonePics=new Set(); colourSpoken={}; drawColourPic(); }
+function colourTaskObj(){ return COLOUR_PICS[colourPic].tasks[colourTask]; }
+function colourInstrText(){ const t=colourTaskObj(); return 'Colour '+t.label+' '+t.c+'.'; }
+function drawColourPic(){
+  colourGuided = !colourDonePics.has(colourPic);
+  colourTask=0; colourRefusals=0; colourCue=false; colourInstrPlays=0;
+  const art=document.getElementById('colourArt'); art.innerHTML=COLOUR_PICS[colourPic].svg;
+  art.querySelectorAll('.region').forEach(el=>{ el.addEventListener('click',()=>tapRegion(el)); });
+  paintPalette();
+  showColourInstr(true);
+}
+function showColourInstr(speakNow){
+  const strip=document.getElementById('colourInstr'), hear=document.getElementById('colourHearBtn');
+  if(colourGuided){
+    strip.textContent = colourInstrText(); hear.style.display='';
+    colourInstrPlays=0; if(speakNow) speakColourInstr(); else updateColourDots();
+  } else {
+    strip.textContent = colourDonePics.has(colourPic) ? 'All done! Now colour any way you like.' : 'Colour any way you like.';
+    hear.style.display='none';
+  }
+  applyCue();
+}
+function speakColourInstr(){
+  if(!colourGuided || colourInstrPlays>=MAX_REPEATS) return;
+  speak(colourInstrText(),0.9); colourInstrPlays++; updateColourDots();
+}
+function updateColourDots(){
+  const d=document.getElementById('colourDots'); d.innerHTML='';
+  for(let i=0;i<MAX_REPEATS;i++){ const x=document.createElement('span'); x.className='dot'+(i<colourInstrPlays?' on':''); d.appendChild(x); }
+  document.getElementById('colourHearBtn').classList.toggle('capped', colourInstrPlays>=MAX_REPEATS);
+}
+function applyCue(){
+  document.querySelectorAll('#colourArt .region.cue').forEach(e=>e.classList.remove('cue'));
+  document.querySelectorAll('#colourPalette .swatch.cue').forEach(e=>e.classList.remove('cue'));
+  if(!(colourGuided && colourCue)) return;
+  const t=colourTaskObj();
+  const reg=document.querySelector('#colourArt .region[data-r="'+t.r+'"]'); if(reg) reg.classList.add('cue');
+  const idx=PAL.findIndex(x=>x[0]===t.c); const sw=document.querySelectorAll('#colourPalette .swatch')[idx]; if(sw) sw.classList.add('cue');
+}
+function tapRegion(el){
+  if(colourGuided){
+    const t=colourTaskObj();
+    if(el.dataset.r===t.r && colourPick===t.c){
+      el.setAttribute('fill', palHex(colourPick)); el.classList.remove('cue');
+      colourTask++; colourRefusals=0; colourCue=false;
+      if(colourTask>=COLOUR_PICS[colourPic].tasks.length){
+        colourGuided=false; colourDonePics.add(colourPic);
+        markCreativeCleared('colour'); addStar(); showColourInstr(false);
+      } else { showColourInstr(true); }
+    } else {
+      el.classList.remove('refuse'); void el.getBoundingClientRect(); el.classList.add('refuse');
+      colourRefusals++; if(colourRefusals>=2){ colourCue=true; applyCue(); }
+    }
+    return;
+  }
+  el.setAttribute('fill', palHex(colourPick));
+  if((colourSpoken[colourPick]||0)<MAX_REPEATS){ colourSpoken[colourPick]=(colourSpoken[colourPick]||0)+1; speak(colourPick,0.9); }
+}
+function paintPalette(){
+  buildSwatches('colourPalette', colourPick, n=>{ colourPick=n; paintPalette(); });
+  applyCue();
+}
+function nextColourPicture(){ colourPic=(colourPic+1)%COLOUR_PICS.length; drawColourPic(); }
+
+/* ---------- Dress the Fox ---------- */
+const HATS = [['cap','Cap'],['party','Party hat'],['crown','Crown'],['beanie','Beanie']];
+let dress={hat:null,hatColor:null,scarfColor:null}, dressPlays=0, dressStarred=false;
+function hatSvg(kind,hex){
+  const o='stroke="#2F2D3A" stroke-width="3" stroke-linejoin="round"';
+  if(kind==='cap') return '<path d="M92 88 Q150 22 208 88 Z" fill="'+hex+'" '+o+'/><path d="M190 84 Q246 82 252 98 L196 98 Z" fill="'+hex+'" '+o+'/>';
+  if(kind==='party') return '<polygon points="150,8 112,86 188,86" fill="'+hex+'" '+o+'/><circle cx="150" cy="10" r="10" fill="#fff" '+o+'/>';
+  if(kind==='crown') return '<polygon points="98,90 98,44 124,66 150,34 176,66 202,44 202,90" fill="'+hex+'" '+o+'/>';
+  if(kind==='beanie') return '<path d="M94 90 Q150 18 206 90 Z" fill="'+hex+'" '+o+'/><rect x="90" y="82" width="120" height="16" rx="8" fill="#FFF3E2" '+o+'/><circle cx="150" cy="30" r="11" fill="#FFF3E2" '+o+'/>';
+  return '';
+}
+function foxSvg(){
+  const o='stroke="#2F2D3A" stroke-width="3" stroke-linejoin="round"';
+  const scarf = dress.scarfColor ? '<ellipse cx="150" cy="206" rx="64" ry="17" fill="'+palHex(dress.scarfColor)+'" '+o+'/><rect x="168" y="208" width="24" height="56" rx="10" fill="'+palHex(dress.scarfColor)+'" '+o+'/>' : '';
+  const hat = dress.hat ? hatSvg(dress.hat, palHex(dress.hatColor||'red')) : '';
+  return '<svg viewBox="0 0 300 340" xmlns="http://www.w3.org/2000/svg">'+
+   '<path d="M215 270 Q285 250 270 190 Q250 215 205 235 Z" fill="#E98B3C" '+o+'/><circle cx="268" cy="198" r="12" fill="#FFF3E2"/>'+
+   '<ellipse cx="150" cy="260" rx="62" ry="70" fill="#E98B3C" '+o+'/><ellipse cx="150" cy="270" rx="36" ry="48" fill="#FFF3E2"/>'+
+   '<polygon points="88,92 78,26 130,68" fill="#E98B3C" '+o+'/><polygon points="212,92 222,26 170,68" fill="#E98B3C" '+o+'/>'+
+   '<circle cx="150" cy="138" r="72" fill="#E98B3C" '+o+'/>'+
+   '<ellipse cx="112" cy="162" rx="36" ry="26" fill="#FFF3E2"/><ellipse cx="188" cy="162" rx="36" ry="26" fill="#FFF3E2"/>'+
+   '<circle cx="122" cy="128" r="9" fill="#2F2D3A"/><circle cx="178" cy="128" r="9" fill="#2F2D3A"/>'+
+   '<ellipse cx="150" cy="156" rx="11" ry="8" fill="#2F2D3A"/><path d="M138 172 Q150 184 162 172" fill="none" stroke="#2F2D3A" stroke-width="3" stroke-linecap="round"/>'+
+   scarf + hat + '</svg>';
+}
+function dressSentence(){
+  if(!(dress.hat && dress.hatColor && dress.scarfColor)) return null;
+  const hatName = HATS.find(h=>h[0]===dress.hat)[1].toLowerCase();
+  const art = /^[aeiou]/.test(dress.hatColor) ? 'an' : 'a';
+  return 'The fox has '+art+' '+dress.hatColor+' '+hatName+' and a '+dress.scarfColor+' scarf.';
+}
+function renderDressScreen(){
+  dress={hat:null,hatColor:null,scarfColor:null}; dressPlays=0; dressStarred=false;
+  paintDress();
+}
+function paintDress(){
+  document.getElementById('dressArt').innerHTML = foxSvg();
+  const hats=document.getElementById('dressHats'); hats.innerHTML='';
+  HATS.forEach(([k,l])=>{ const b=document.createElement('button'); b.className='pill-btn ghost'+(dress.hat===k?' selected':''); b.textContent=l;
+    b.onclick=()=>{ dress.hat=k; dressChanged(); }; hats.appendChild(b); });
+  buildSwatches('dressHatColors', dress.hatColor, n=>{ dress.hatColor=n; dressChanged(); });
+  buildSwatches('dressScarfColors', dress.scarfColor, n=>{ dress.scarfColor=n; dressChanged(); });
+  const sent=dressSentence();
+  document.getElementById('dressStrip').textContent = sent || 'Pick a hat, a colour and a scarf!';
+  document.getElementById('dressHearBtn').style.display = sent ? '' : 'none';
+  updateDressDots();
+}
+function dressChanged(){
+  dressPlays=0; paintDress();
+  if(dressSentence() && !dressStarred){ dressStarred=true; markCreativeCleared('dress'); addStar(); speakDress(); }
+}
+function updateDressDots(){
+  const d=document.getElementById('dressDots'); d.innerHTML='';
+  for(let i=0;i<MAX_REPEATS;i++){ const x=document.createElement('span'); x.className='dot'+(i<dressPlays?' on':''); d.appendChild(x); }
+  document.getElementById('dressHearBtn').classList.toggle('capped', dressPlays>=MAX_REPEATS);
+}
+function speakDress(){
+  const t=dressSentence(); if(!t || dressPlays>=MAX_REPEATS) return;
+  speak(t); dressPlays++; updateDressDots();
 }
 
 /* ---- Install + offline support (service worker) ---- */
