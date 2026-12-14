@@ -32,6 +32,8 @@
     --calm:#9C87C4;       --calm-soft:#E9E3F5;
     --social:#D77A9E;     --social-soft:#F8DFE8;
     --photo:#3FA69B;      --photo-soft:#D7EFEC;
+    --intro:#6B7BC9;      --intro-soft:#E1E5F7;
+    --clips:#B07B5A;      --clips-soft:#F2E4DA;
 
     --radius:28px;
     --shadow: 0 10px 24px rgba(58,58,58,0.08);
@@ -108,6 +110,8 @@
   .tile.calm{ border-color:var(--calm-soft); } .tile.calm .icon-wrap{ background:var(--calm-soft); color:var(--calm); }
   .tile.social{ border-color:var(--social-soft); } .tile.social .icon-wrap{ background:var(--social-soft); color:var(--social); }
   .tile.photo{ border-color:var(--photo-soft); } .tile.photo .icon-wrap{ background:var(--photo-soft); color:var(--photo); }
+  .tile.intro{ border-color:var(--intro-soft); } .tile.intro .icon-wrap{ background:var(--intro-soft); color:var(--intro); }
+  .tile.clips{ border-color:var(--clips-soft); } .tile.clips .icon-wrap{ background:var(--clips-soft); color:var(--clips); }
 
   .parent-link{ text-align:center; margin-top:26px; }
   .parent-link button{ color:var(--ink-soft); text-decoration:underline; font-size:.9rem; padding:10px; }
@@ -135,6 +139,22 @@
   .rep-dots .dot{ width:7px; height:7px; border-radius:50%; background:currentColor; opacity:.25; }
   .rep-dots .dot.on{ opacity:.9; }
 
+
+  /* ---- My Intro + Watch and Copy ---- */
+  .anim-canvas{ width:100%; max-width:520px; aspect-ratio:8/5; border-radius:22px; background:#2F2D3A; box-shadow:var(--shadow); display:block; }
+  .anim-canvas.light{ background:#FBF6F0; }
+  .opt-group{ display:flex; flex-direction:column; gap:8px; align-items:center; width:100%; }
+  .opt-label{ font-family:var(--font-display); font-weight:700; font-size:.85rem; color:var(--muted,#6b6b6b); letter-spacing:.04em; text-transform:uppercase; }
+  .swatch-row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .swatch{ width:44px; height:44px; border-radius:50%; border:3px solid white; box-shadow:0 0 0 2px var(--line); cursor:pointer; }
+  #mod-intro .pill-btn.selected, #mod-clips .pill-btn.selected{ outline:3px solid var(--accent); background:var(--accent-soft); }
+  .swatch.selected{ box-shadow:0 0 0 4px var(--accent); }
+  .letter-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; max-width:360px; width:100%; }
+  .letter-grid button{ font-family:var(--font-display); font-weight:700; font-size:1.1rem; padding:8px 0; border-radius:12px; border:2px solid var(--line); background:var(--card); color:var(--ink); }
+  .letter-grid button.selected{ background:var(--accent); color:white; border-color:var(--accent); }
+  .say-card{ text-align:center; display:none; }
+  .say-card.show{ display:block; }
+  .say-card .say-big{ font-family:var(--font-display); font-weight:800; font-size:2rem; color:var(--accent); margin-bottom:6px; }
   .praise-toast{ position:fixed; left:50%; bottom:32px; transform:translate(-50%,20px); background:var(--ink); color:white;
     padding:14px 26px; border-radius:999px; font-family:var(--font-display); font-weight:700; font-size:1.05rem;
     box-shadow:0 12px 30px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:all .3s ease; z-index:50; display:flex; gap:8px; align-items:center;}
@@ -148,6 +168,8 @@
   .theme-calm{ --accent:var(--calm); --accent-soft:var(--calm-soft); }
   .theme-social{ --accent:var(--social); --accent-soft:var(--social-soft); }
   .theme-photo{ --accent:var(--photo); --accent-soft:var(--photo-soft); }
+  .theme-intro{ --accent:var(--intro); --accent-soft:var(--intro-soft); }
+  .theme-clips{ --accent:var(--clips); --accent-soft:var(--clips-soft); }
   .pill-btn.accent{ background:var(--accent); color:white; }
   .home-btn.accent-border{ border-color:var(--accent); }
 
@@ -295,10 +317,20 @@
       <div class="label">Photo Hunt</div>
       <div class="sub">Name real things</div>
     </button>
+    <button class="tile intro" onclick="openModule('intro')">
+      <div class="icon-wrap">🎬</div>
+      <div class="label">My Intro</div>
+      <div class="sub">Make your own opening</div>
+    </button>
+    <button class="tile clips" onclick="openModule('clips')">
+      <div class="icon-wrap">🎞️</div>
+      <div class="label">Watch and Copy</div>
+      <div class="sub">Short clips, then you</div>
+    </button>
   </div>
 
   <div class="parent-link">
-    <button onclick="alert('Star Path\n\nA calm, low-stimulation set of activities for speech and OT skill practice.\n\nLevel 2: completing Sound Out, Word Builder, First Then, Trace It, and Take Turns once each unlocks Level 2 — harder words, letters instead of shapes, longer routines, and a bigger matching board. Calm Corner and Photo Hunt have no level; they are separate from the star-and-level system.\n\nPhoto Hunt uses your camera and an on-device AI model to recognize objects — nothing is uploaded anywhere, and photos are not saved.\n\nAll progress (stars, cleared activities, and level) resets when the app is closed or reloaded — this is intentional, so each session starts fresh and pressure-free.\n\nTap any tile to begin. The home button is always in the same top-left spot inside every activity.')">ℹ️ About this app</button>
+    <button onclick="alert('Star Path\n\nA calm, low-stimulation set of activities for speech and OT skill practice.\n\nLevel 2: completing Sound Out, Word Builder, First Then, Trace It, and Take Turns once each unlocks Level 2 — harder words, letters instead of shapes, longer routines, and a bigger matching board. Calm Corner, Photo Hunt, My Intro and Watch and Copy have no level; they are separate from the star-and-level system.\n\nPhoto Hunt uses your camera and an on-device AI model to recognize objects — nothing is uploaded anywhere, and photos are not saved.\n\nAll progress (stars, cleared activities, and level) resets when the app is closed or reloaded — this is intentional, so each session starts fresh and pressure-free.\n\nTap any tile to begin. The home button is always in the same top-left spot inside every activity.')">ℹ️ About this app</button>
   </div>
 
   <footer class="tip">Made with care for two awesome kids 💛</footer>
@@ -509,6 +541,66 @@
   <footer class="tip" id="photoFooter">Nothing is uploaded or saved — the photo is looked at right on this device, then thrown away.</footer>
 </section>
 
+<section id="mod-intro" class="screen theme-intro">
+  <div class="topbar">
+    <button class="home-btn accent-border" onclick="goHome()">🏠 Home</button>
+    <div class="star-jar">⭐ <span id="starCountTop8">0</span></div>
+  </div>
+  <div class="module-title">
+    <h2>🎬 My Intro</h2>
+    <p>Make your very own opening. Pick, then press play.</p>
+  </div>
+  <div class="stage">
+    <canvas id="introCanvas" class="anim-canvas" width="400" height="250" aria-label="Your intro"></canvas>
+    <div class="action-row">
+      <button class="pill-btn accent" id="introPlayBtn" onclick="playIntro()">▶ Play <span class="rep-dots" id="introDots"></span></button>
+    </div>
+    <div class="big-card say-card" id="introSayCard">
+      <div class="say-big" id="introSayText">A.K.</div>
+      <div>Say the letters out loud!</div>
+      <div class="action-row" style="margin-top:14px;">
+        <button class="pill-btn ghost" onclick="speakIntroLetters()">🔊 Hear it</button>
+        <button class="pill-btn primary" id="introDoneBtn" onclick="introSaid()">I said the letters!</button>
+      </div>
+    </div>
+    <div class="big-card">
+      <div class="opt-group">
+        <div class="opt-label">Whose intro</div>
+        <div class="action-row" id="introWho"></div>
+        <div class="letter-grid" id="introLetters" style="display:none;"></div>
+      </div>
+      <div class="opt-group" style="margin-top:14px;"><div class="opt-label">Shape</div><div class="action-row" id="introShapes"></div></div>
+      <div class="opt-group" style="margin-top:14px;"><div class="opt-label">Colour</div><div class="swatch-row" id="introColors"></div></div>
+      <div class="opt-group" style="margin-top:14px;"><div class="opt-label">Sound</div><div class="action-row" id="introSounds"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="mod-clips" class="screen theme-clips">
+  <div class="topbar">
+    <button class="home-btn accent-border" onclick="goHome()">🏠 Home</button>
+    <div class="star-jar">⭐ <span id="starCountTop9">0</span></div>
+  </div>
+  <div class="module-title">
+    <h2>🎞️ Watch and Copy</h2>
+    <p>Watch the short clip. You can watch it three times. Then it's your turn!</p>
+  </div>
+  <div class="stage">
+    <canvas id="clipCanvas" class="anim-canvas light" width="400" height="250" aria-label="Short clip"></canvas>
+    <div class="action-row" id="clipPicker"></div>
+    <div class="action-row">
+      <button class="pill-btn accent" id="clipPlayBtn" onclick="playClip()">▶ Watch <span class="rep-dots" id="clipDots"></span></button>
+    </div>
+    <div class="big-card say-card" id="clipDoCard">
+      <div class="say-big" id="clipDoText">Now you do it!</div>
+      <div id="clipDoSub">Show me!</div>
+      <div class="action-row" style="margin-top:14px;">
+        <button class="pill-btn primary" id="clipDoneBtn" onclick="clipDone()">I did it!</button>
+      </div>
+    </div>
+  </div>
+</section>
+
 <div class="praise-toast" id="praiseToast"></div>
 
 <script>
@@ -521,7 +613,7 @@ const praises = ["Awesome job! ⭐","You did it! 🎉","Great work! 🌟","Nice 
 function addStar(){
   totalStars++;
   renderJar();
-  ['starCountTop','starCountTop2','starCountTop3','starCountTop4','starCountTop5','starCountTop6','starCountTop7'].forEach(id=>{
+  ['starCountTop','starCountTop2','starCountTop3','starCountTop4','starCountTop5','starCountTop6','starCountTop7','starCountTop8','starCountTop9'].forEach(id=>{
     const el = document.getElementById(id);
     if(el) el.textContent = totalStars;
   });
@@ -674,6 +766,7 @@ function goHome(){
   try{ window.speechSynthesis.cancel(); }catch(e){}
   stopBreathing();
   stopCameraStream();
+  stopIntroAndClips();
 }
 function openModule(name){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -685,6 +778,8 @@ function openModule(name){
   if(name==='calm') renderCalmScreen();
   if(name==='social') setupSocial();
   if(name==='photo') renderPhotoScreen();
+  if(name==='intro') renderIntroScreen();
+  if(name==='clips') renderClipsScreen();
 }
 
 /* ============================================================
@@ -1689,6 +1784,336 @@ function usePhotoDescriptor(word, btn){
 }
 function speakPhotoSentence(){ speak(photoSentenceParts.join(' ')); }
 function sayPhotoSentence(){ addStar(); }
+
+
+/* ============================================================
+   MY INTRO + WATCH AND COPY
+============================================================ */
+const reducedMotion = ()=> window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let introRAF = null, clipRAF = null;
+function stopIntroAndClips(){
+  if(introRAF){ cancelAnimationFrame(introRAF); introRAF=null; }
+  if(clipRAF){ cancelAnimationFrame(clipRAF); clipRAF=null; }
+}
+function easeOutBack(x){ const c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(x-1,3) + c1*Math.pow(x-1,2); }
+function clamp01(x){ return Math.max(0,Math.min(1,x)); }
+
+/* ---------- My Intro ---------- */
+const INTRO_DURATION = 3600;
+const INTRO_COLORS = ['#F2B84B','#E8836B','#6BBF8F','#5FA8D3','#B58AD9','#F2F2F2'];
+const INTRO_SHAPES = [['circle','⚪ Circle'],['star','⭐ Star'],['triangle','🔺 Triangle'],['square','⬜ Square'],['heart','💛 Heart']];
+const INTRO_SOUNDS = [['none','🔇 Silent'],['chime','🔔 Chime'],['drum','🥁 Drum'],['bells','🎐 Bells']];
+let intro = { who:'AK', letter:'A', shape:'star', color:INTRO_COLORS[0], sound:'none' };
+let introPlays = 0, introSaidDone = false, introPlaying = false;
+
+function introText(){
+  if(intro.who==='AK') return 'A.K.';
+  if(intro.who==='LM') return 'L.M.';
+  return intro.letter;
+}
+function introSpoken(){
+  if(intro.who==='AK') return 'A. K.';
+  if(intro.who==='LM') return 'L. M.';
+  return intro.letter;
+}
+function renderIntroScreen(){
+  stopIntroAndClips();
+  introPlays = 0; introSaidDone = false; introPlaying = false;
+  const who = document.getElementById('introWho');
+  who.innerHTML = '';
+  [['AK','A.K.'],['LM','L.M.'],['custom','Pick a letter']].forEach(([k,l])=>{
+    const b = document.createElement('button');
+    b.className = 'pill-btn ghost'+(intro.who===k?' selected':'');
+    b.textContent = l;
+    b.onclick = ()=>{ intro.who=k; introChanged(); };
+    who.appendChild(b);
+  });
+  const grid = document.getElementById('introLetters');
+  grid.style.display = intro.who==='custom' ? 'grid' : 'none';
+  grid.innerHTML = '';
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(ch=>{
+    const b = document.createElement('button');
+    b.textContent = ch;
+    if(intro.letter===ch) b.className='selected';
+    b.onclick = ()=>{ intro.letter=ch; introChanged(); };
+    grid.appendChild(b);
+  });
+  const sh = document.getElementById('introShapes'); sh.innerHTML='';
+  INTRO_SHAPES.forEach(([k,l])=>{
+    const b=document.createElement('button');
+    b.className='pill-btn ghost'+(intro.shape===k?' selected':'');
+    b.textContent=l; b.onclick=()=>{ intro.shape=k; introChanged(); }; sh.appendChild(b);
+  });
+  const co = document.getElementById('introColors'); co.innerHTML='';
+  INTRO_COLORS.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='swatch'+(intro.color===c?' selected':''); b.style.background=c;
+    b.setAttribute('aria-label','Colour'); b.onclick=()=>{ intro.color=c; introChanged(); }; co.appendChild(b);
+  });
+  const so = document.getElementById('introSounds'); so.innerHTML='';
+  INTRO_SOUNDS.forEach(([k,l])=>{
+    const b=document.createElement('button');
+    b.className='pill-btn ghost'+(intro.sound===k?' selected':'');
+    b.textContent=l; b.onclick=()=>{ intro.sound=k; introChanged(); }; so.appendChild(b);
+  });
+  document.getElementById('introSayCard').classList.remove('show');
+  document.getElementById('introSayText').textContent = introText();
+  document.getElementById('introDoneBtn').style.display = '';
+  updateIntroDots();
+  drawIntroFrame(INTRO_DURATION, true);
+}
+/* Any change makes a brand new intro, so the three plays start again. */
+function introChanged(){ renderIntroScreen(); }
+function updateIntroDots(){
+  const d = document.getElementById('introDots');
+  d.innerHTML = '';
+  for(let i=0;i<MAX_REPEATS;i++){
+    const s=document.createElement('span'); s.className='dot'+(i<introPlays?' on':''); d.appendChild(s);
+  }
+  const btn = document.getElementById('introPlayBtn');
+  btn.classList.toggle('capped', introPlays>=MAX_REPEATS);
+}
+function shapePath(ctx, shape, cx, cy, r){
+  ctx.beginPath();
+  if(shape==='circle'){ ctx.arc(cx,cy,r,0,Math.PI*2); }
+  else if(shape==='square'){ const a=r*0.85; ctx.rect(cx-a,cy-a,a*2,a*2); }
+  else if(shape==='triangle'){
+    for(let i=0;i<3;i++){ const ang=-Math.PI/2+i*2*Math.PI/3; const x=cx+Math.cos(ang)*r*1.1, y=cy+Math.sin(ang)*r*1.1+r*0.1; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+    ctx.closePath();
+  } else if(shape==='star'){
+    for(let i=0;i<10;i++){ const ang=-Math.PI/2+i*Math.PI/5; const rr=i%2?r*0.45:r*1.05; const x=cx+Math.cos(ang)*rr, y=cy+Math.sin(ang)*rr; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+    ctx.closePath();
+  } else if(shape==='heart'){
+    const k=r/16;
+    ctx.moveTo(cx, cy+14*k);
+    ctx.bezierCurveTo(cx+22*k, cy-2*k, cx+16*k, cy-18*k, cx, cy-8*k);
+    ctx.bezierCurveTo(cx-16*k, cy-18*k, cx-22*k, cy-2*k, cx, cy+14*k);
+    ctx.closePath();
+  }
+}
+function drawIntroFrame(t, final){
+  const cv = document.getElementById('introCanvas'); if(!cv) return;
+  const ctx = cv.getContext('2d'); const W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = '#2F2D3A'; ctx.fillRect(0,0,W,H);
+  const cx=W/2, cy=H/2-8, R=64;
+  const rm = reducedMotion();
+  const shapeP = final ? 1 : clamp01((t-300)/900);
+  const scale = final ? 1 : Math.max(0.001, easeOutBack(shapeP));
+  const spin = (final||rm) ? 0 : (1-clamp01((t-300)/1500))*Math.PI*1.2;
+  const textP = final ? 1 : clamp01((t-1300)/700);
+  const glowP = final ? 0.6 : clamp01((t-2300)/600) * (1 - clamp01((t-3200)/400)*0.4);
+  // glow
+  if(glowP>0){
+    const g = ctx.createRadialGradient(cx,cy,R*0.6,cx,cy,R*2.1);
+    g.addColorStop(0, intro.color+'66'); g.addColorStop(1, intro.color+'00');
+    ctx.fillStyle = g; ctx.globalAlpha = glowP; ctx.fillRect(0,0,W,H); ctx.globalAlpha = 1;
+  }
+  // shape
+  ctx.save();
+  ctx.translate(cx,cy); ctx.rotate(spin); ctx.scale(scale,scale); ctx.translate(-cx,-cy);
+  shapePath(ctx, intro.shape, cx, cy, R);
+  ctx.fillStyle = intro.color; ctx.fill();
+  ctx.restore();
+  // letters
+  const txt = introText();
+  ctx.globalAlpha = textP;
+  ctx.font = '800 '+(txt.length>2?44:56)+'px "Baloo 2", system-ui, sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const ty = cy + 6 + (1-textP)*14;
+  ctx.fillStyle = '#2F2D3A';
+  if(intro.color==='#2F2D3A') ctx.fillStyle='#fff';
+  ctx.fillText(txt, cx, ty);
+  ctx.globalAlpha = 1;
+  // sparkles
+  if(!final && !rm && t>2300){
+    const sp = clamp01((t-2300)/1000);
+    for(let i=0;i<8;i++){
+      const ang = i*Math.PI/4 + 0.3, dist = R*1.35 + sp*28;
+      const x = cx+Math.cos(ang)*dist, y = cy+Math.sin(ang)*dist;
+      ctx.globalAlpha = (1-sp)*0.9; ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+function playIntroSound(){
+  if(intro.sound==='none') return;
+  const ctx = getAudioCtx(); if(!ctx) return;
+  if(ctx.state==='suspended') ctx.resume();
+  const now = ctx.currentTime;
+  const tone = (freq, at, dur, type, vol)=>{
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(0.0001, now+at);
+    g.gain.exponentialRampToValueAtTime(vol, now+at+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now+at+dur);
+    o.connect(g); g.connect(ctx.destination); o.start(now+at); o.stop(now+at+dur+0.05);
+  };
+  if(intro.sound==='chime'){ [[523,.3],[659,.8],[784,1.3],[1047,2.3]].forEach(([f,a])=>tone(f,a,1.0,'sine',0.09)); }
+  if(intro.sound==='bells'){ [[784,.5],[988,1.4],[1319,2.3]].forEach(([f,a])=>tone(f,a,1.2,'triangle',0.08)); }
+  if(intro.sound==='drum'){ [.3,1.3,2.3].forEach(a=>{
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(120,now+a); o.frequency.exponentialRampToValueAtTime(50,now+a+0.25);
+    g.gain.setValueAtTime(0.0001,now+a); g.gain.exponentialRampToValueAtTime(0.1,now+a+0.02); g.gain.exponentialRampToValueAtTime(0.0001,now+a+0.35);
+    o.connect(g); g.connect(ctx.destination); o.start(now+a); o.stop(now+a+0.4);
+  }); }
+}
+function playIntro(){
+  if(introPlaying || introPlays>=MAX_REPEATS) return;
+  introPlaying = true; introPlays++;
+  updateIntroDots();
+  playIntroSound();
+  const start = performance.now();
+  const step = (now)=>{
+    const t = now-start;
+    if(t>=INTRO_DURATION){
+      drawIntroFrame(INTRO_DURATION, true);
+      introPlaying = false; introRAF = null;
+      if(introPlays>=MAX_REPEATS) showIntroSay();
+      return;
+    }
+    drawIntroFrame(t,false);
+    introRAF = requestAnimationFrame(step);
+  };
+  introRAF = requestAnimationFrame(step);
+}
+function showIntroSay(){
+  document.getElementById('introSayText').textContent = introText();
+  document.getElementById('introSayCard').classList.add('show');
+  speakIntroLetters();
+}
+function speakIntroLetters(){ speak(introSpoken(), 0.8); }
+function introSaid(){
+  if(introSaidDone) return;
+  introSaidDone = true;
+  document.getElementById('introDoneBtn').style.display = 'none';
+  addStar();
+}
+
+/* ---------- Watch and Copy ---------- */
+const CLIP_DURATION = 3600;
+const CLIPS = [
+  {id:'wave', name:'👋 Wave', word:'Wave hello', prompt:'Now you wave hello!'},
+  {id:'surprise', name:'😲 Surprised', word:'Surprised', prompt:'Now you make a surprised face!'},
+  {id:'clap', name:'👏 Clap', word:'Clap, clap, clap', prompt:'Now you clap three times!'},
+  {id:'wash', name:'🧼 Wash hands', word:'Wash hands', prompt:'Now you wash your hands!'}
+];
+let clipIdx = 0, clipPlays = {}, clipDoneSet = {}, clipPlaying = false;
+
+function renderClipsScreen(){
+  stopIntroAndClips();
+  clipPlays = {}; clipDoneSet = {}; clipPlaying = false;
+  renderClipPicker();
+  selectClip(0);
+}
+function renderClipPicker(){
+  const row = document.getElementById('clipPicker'); row.innerHTML='';
+  CLIPS.forEach((c,i)=>{
+    const b=document.createElement('button');
+    b.className='pill-btn ghost'+(i===clipIdx?' selected':'');
+    b.textContent=c.name; b.onclick=()=>{ if(!clipPlaying) selectClip(i); };
+    row.appendChild(b);
+  });
+}
+function selectClip(i){
+  clipIdx = i;
+  if(clipRAF){ cancelAnimationFrame(clipRAF); clipRAF=null; }
+  clipPlaying = false;
+  renderClipPicker();
+  const c = CLIPS[i];
+  const n = clipPlays[c.id]||0;
+  document.getElementById('clipDoText').textContent = c.prompt;
+  document.getElementById('clipDoCard').classList.toggle('show', n>=MAX_REPEATS);
+  document.getElementById('clipDoneBtn').style.display = clipDoneSet[c.id] ? 'none' : '';
+  updateClipDots();
+  drawClipFrame(c.id, CLIP_DURATION, true);
+}
+function updateClipDots(){
+  const c = CLIPS[clipIdx]; const n = clipPlays[c.id]||0;
+  const d = document.getElementById('clipDots'); d.innerHTML='';
+  for(let i=0;i<MAX_REPEATS;i++){ const s=document.createElement('span'); s.className='dot'+(i<n?' on':''); d.appendChild(s); }
+  document.getElementById('clipPlayBtn').classList.toggle('capped', n>=MAX_REPEATS);
+}
+function drawClipFrame(id, t, final){
+  const cv = document.getElementById('clipCanvas'); if(!cv) return;
+  const ctx = cv.getContext('2d'); const W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#FBF6F0'; ctx.fillRect(0,0,W,H);
+  const rm = reducedMotion();
+  const cx=W/2, cy=H/2;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const emoji=(ch,x,y,size,rot,alpha)=>{
+    ctx.save(); ctx.translate(x,y); ctx.rotate(rot||0); ctx.globalAlpha = alpha==null?1:alpha;
+    ctx.font = size+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.fillText(ch,0,0); ctx.restore();
+  };
+  if(id==='wave'){
+    const rot = (final||rm) ? 0 : Math.sin(t/220)*0.45;
+    emoji('👋', cx, cy-6, 110, rot);
+  } else if(id==='surprise'){
+    const p = final ? 1 : clamp01((t-1200)/500);
+    const sc = 1 + 0.18*p;
+    if(p<0.5) emoji('😀', cx, cy-6, 110*sc);
+    else emoji('😲', cx, cy-6, 110*sc);
+  } else if(id==='clap'){
+    const hits=[600,1400,2200];
+    let count = 0, pulse = 0;
+    hits.forEach(h=>{ if(t>=h) count++; const d=t-h; if(!rm && d>=0 && d<250) pulse=Math.max(pulse,1-d/250); });
+    if(final) count=3;
+    emoji('👏', cx, cy-14, 100*(1+0.25*pulse));
+    ctx.fillStyle='#8A5A3C'; ctx.font='800 34px "Baloo 2", system-ui, sans-serif';
+    ctx.fillText(count>0? String(count):'', cx, H-34);
+  } else if(id==='wash'){
+    emoji('🙌', cx, cy-6, 100);
+    if(!final){
+      for(let i=0;i<9;i++){
+        const ph = ((t/1800)+i/9)%1;
+        const x = cx-110 + (i*55)%220 + Math.sin(ph*6+i)*10;
+        const y = H-20-ph*(H-30);
+        ctx.globalAlpha = 0.8*(1-ph);
+        ctx.strokeStyle='#7BB6D9'; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.arc(x,y,6+(i%3)*4,0,Math.PI*2); ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+    }
+    emoji('🧼', cx+95, cy+55, 54);
+  }
+}
+function playClip(){
+  const c = CLIPS[clipIdx]; const n = clipPlays[c.id]||0;
+  if(clipPlaying || n>=MAX_REPEATS) return;
+  clipPlaying = true;
+  clipPlays[c.id] = n+1;
+  updateClipDots();
+  const id = c.id, start = performance.now();
+  const step = (now)=>{
+    const t = now-start;
+    if(t>=CLIP_DURATION){
+      drawClipFrame(id, CLIP_DURATION, true);
+      clipPlaying=false; clipRAF=null;
+      if(clipIdx===CLIPS.findIndex(x=>x.id===id)){
+        if((clipPlays[id]||0)>=MAX_REPEATS){
+          document.getElementById('clipDoCard').classList.add('show');
+          speak(c.prompt, 0.9);
+        } else {
+          speak(c.word, 0.9);
+        }
+      }
+      return;
+    }
+    drawClipFrame(id,t,false);
+    clipRAF = requestAnimationFrame(step);
+  };
+  clipRAF = requestAnimationFrame(step);
+}
+function clipDone(){
+  const c = CLIPS[clipIdx];
+  if(clipDoneSet[c.id]) return;
+  clipDoneSet[c.id] = true;
+  document.getElementById('clipDoneBtn').style.display='none';
+  addStar();
+}
 
 /* ---- Install + offline support (service worker) ---- */
 if('serviceWorker' in navigator){
