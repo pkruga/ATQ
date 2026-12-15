@@ -173,6 +173,21 @@
   .art-wrap .region.cue{ stroke:#F2B84B; stroke-width:6; }
   .art-wrap .region.refuse{ animation:binNudge .45s ease; }
   .choice-row{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+
+  /* ---- Grown-up confirm ---- */
+  .gate-modal{ position:fixed; inset:0; z-index:300; background:rgba(47,45,58,.55); display:none; align-items:center; justify-content:center; padding:16px; }
+  .gate-modal.show{ display:flex; }
+  .gate-card{ background:#fff; border-radius:26px; padding:22px 20px; width:100%; max-width:340px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  .gate-card.shake{ animation:slotShake .4s ease; }
+  .gate-title{ font-family:var(--font-display); font-weight:800; font-size:1.3rem; color:var(--ink); }
+  .gate-sub{ margin:6px 0 12px; color:#6b6b6b; font-size:.95rem; min-height:1.3em; }
+  .gate-dots{ display:flex; gap:10px; justify-content:center; margin-bottom:12px; min-height:16px; }
+  .gate-dots span{ width:14px; height:14px; border-radius:50%; border:2px solid #bbb; }
+  .gate-dots span.on{ background:#6B7BC9; border-color:#6B7BC9; }
+  .gate-pad{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+  .gate-pad button{ font-family:var(--font-display); font-weight:700; font-size:1.4rem; padding:14px 0; border-radius:16px; border:2px solid var(--line); background:var(--card); color:var(--ink); }
+  .gate-link{ background:none; border:none; color:#6b6b6b; text-decoration:underline; font-size:.85rem; padding:6px; }
+  .clip-caption{ font-family:var(--font-display); font-weight:700; text-align:center; font-size:1.2rem; min-height:1.6em; color:var(--ink); }
   .praise-toast{ position:fixed; left:50%; bottom:32px; transform:translate(-50%,20px); background:var(--ink); color:white;
     padding:14px 26px; border-radius:999px; font-family:var(--font-display); font-weight:700; font-size:1.05rem;
     box-shadow:0 12px 30px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:all .3s ease; z-index:50; display:flex; gap:8px; align-items:center;}
@@ -686,6 +701,7 @@
   <div class="stage">
     <canvas id="clipCanvas" class="anim-canvas light" width="400" height="250" aria-label="Short clip"></canvas>
     <canvas id="clip3dCanvas" class="anim-canvas light" width="800" height="500" aria-label="Fox showing the action" style="display:none;"></canvas>
+    <div class="clip-caption" id="clipCaption"></div>
     <div class="action-row" id="clipPicker"></div>
     <div class="action-row">
       <button class="pill-btn accent" id="clipPlayBtn" onclick="playClip()">▶ Watch <span class="rep-dots" id="clipDots"></span></button>
@@ -700,6 +716,17 @@
   </div>
 </section>
 
+<div class="gate-modal" id="gateModal" role="dialog" aria-modal="true">
+  <div class="gate-card" id="gateCard">
+    <div class="gate-title" id="gateTitle"></div>
+    <div class="gate-sub" id="gateSub"></div>
+    <div class="gate-dots" id="gateDots"></div>
+    <div class="gate-pad" id="gatePad"></div>
+    <div class="action-row" id="gateActions"></div>
+    <button class="gate-link" id="gateForgot" onclick="gateStart('reset')">Forgot PIN?</button>
+    <button class="gate-link" onclick="gateClose()">Cancel</button>
+  </div>
+</div>
 <div class="praise-toast" id="praiseToast"></div>
 
 <script>
@@ -2142,16 +2169,38 @@ function introSaid(){
 
 /* ---------- Watch and Copy ---------- */
 const CLIP_DURATION = 3600;
-const CLIPS = [
+const CHAIN_DURATION = 6400;
+function clipDur(id){ return CLIPS_L2.some(c=>c.id===id) ? CHAIN_DURATION : CLIP_DURATION; }
+const CLIPS_L1 = [
   {id:'wave', name:'👋 Wave', word:'Wave hello', prompt:'Now you wave hello!'},
   {id:'surprise', name:'😲 Surprised', word:'Surprised', prompt:'Now you make a surprised face!'},
   {id:'clap', name:'👏 Clap', word:'Clap, clap, clap', prompt:'Now you clap three times!'},
   {id:'wash', name:'🧼 Wash hands', word:'Wash hands', prompt:'Now you wash your hands!'}
 ];
+/* Level 2: two actions in a row. First one, then the other. */
+const CLIPS_L2 = [
+  {id:'wave_clap', steps:['wave','clap'], name:'👋→👏 Wave, clap', word:'First wave, then clap', prompt:'Now you wave, then clap!'},
+  {id:'wash_dry', steps:['wash','dry'], name:'🧼→🧻 Wash, dry', word:'First wash hands, then dry hands', prompt:'Now you wash, then dry your hands!'},
+  {id:'surprise_clap', steps:['surprise','clap'], name:'😲→👏 Surprised, clap', word:'First a surprised face, then clap', prompt:'Now you make a surprised face, then clap!'},
+  {id:'point_wave', steps:['point','wave'], name:'👉→👋 Point, wave', word:'First point, then wave', prompt:'Now you point, then wave!'},
+  {id:'sit_lap', steps:['sit','lap'], name:'🪑→🙏 Sit, hands on lap', word:'First sit down, then hands on your lap', prompt:'Now you sit down, hands on your lap!'}
+];
+const ACTION_LABEL = {wave:'wave', clap:'clap', wash:'wash hands', dry:'dry hands', surprise:'make a surprised face', point:'point', sit:'sit down', lap:'hands on your lap'};
+let CLIPS = CLIPS_L1;
+function clipCaptionFor(c, t){
+  if(!c.steps) return '';
+  if(t==null) return 'First '+ACTION_LABEL[c.steps[0]]+', then '+ACTION_LABEL[c.steps[1]]+'.';
+  return t<3200 ? '① First: '+ACTION_LABEL[c.steps[0]] : '② Then: '+ACTION_LABEL[c.steps[1]];
+}
+function updateClipCaption(id,t){
+  const c=CLIPS.find(x=>x.id===id); const el=document.getElementById('clipCaption'); if(!c||!el) return;
+  el.textContent = c.steps ? clipCaptionFor(c,t) : '';
+}
 let clipIdx = 0, clipPlays = {}, clipDoneSet = {}, clipPlaying = false;
 
 function renderClipsScreen(){
   stopIntroAndClips();
+  CLIPS = currentLevel===2 ? CLIPS_L2 : CLIPS_L1;
   clipPlays = {}; clipDoneSet = {}; clipPlaying = false;
   renderClipPicker();
   selectClip(0);
@@ -2176,7 +2225,8 @@ function selectClip(i){
   document.getElementById('clipDoCard').classList.toggle('show', n>=MAX_REPEATS);
   document.getElementById('clipDoneBtn').style.display = clipDoneSet[c.id] ? 'none' : '';
   updateClipDots();
-  drawClipFrame(c.id, CLIP_DURATION, true);
+  document.getElementById('clipCaption').textContent = c.steps ? clipCaptionFor(c,null) : '';
+  drawClipFrame(c.id, clipDur(c.id), true);
 }
 function updateClipDots(){
   const c = CLIPS[clipIdx]; const n = clipPlays[c.id]||0;
@@ -2185,6 +2235,14 @@ function updateClipDots(){
   document.getElementById('clipPlayBtn').classList.toggle('capped', n>=MAX_REPEATS);
 }
 function drawClipFrame(id, t, final){
+  const ch = CLIPS_L2.find(c=>c.id===id);
+  if(!ch) return drawClipSingle(id,t,final);
+  if(final) return drawClipSingle(ch.steps[1], CLIP_DURATION, true);
+  if(t<3000) return drawClipSingle(ch.steps[0], t, false);
+  if(t>=3200) return drawClipSingle(ch.steps[1], t-3200, false);
+  return drawClipSingle(ch.steps[0], CLIP_DURATION, true);
+}
+function drawClipSingle(id, t, final){
   const c2 = document.getElementById('clipCanvas'), c3 = document.getElementById('clip3dCanvas');
   if(window.Clip3D && window.Clip3D.ok && c3){
     c3.style.display = 'block'; if(c2) c2.style.display = 'none';
@@ -2218,6 +2276,14 @@ function drawClipFrame(id, t, final){
     emoji('👏', cx, cy-14, 100*(1+0.25*pulse));
     ctx.fillStyle='#8A5A3C'; ctx.font='800 34px "Baloo 2", system-ui, sans-serif';
     ctx.fillText(count>0? String(count):'', cx, H-34);
+  } else if(id==='dry'){
+    emoji('🙌', cx, cy-6, 100); emoji('🧻', cx+90, cy+50, 54);
+  } else if(id==='sit'){
+    emoji('🪑', cx, cy-6, 110);
+  } else if(id==='lap'){
+    emoji('🪑', cx-20, cy-6, 100); emoji('🙏', cx+50, cy+30, 60);
+  } else if(id==='point'){
+    emoji('👉', cx, cy-6, 110, 0);
   } else if(id==='wash'){
     emoji('🙌', cx, cy-6, 100);
     if(!final){
@@ -2240,11 +2306,12 @@ function playClip(){
   clipPlaying = true;
   clipPlays[c.id] = n+1;
   updateClipDots();
-  const id = c.id, start = performance.now();
+  const id = c.id, start = performance.now(), dur = clipDur(id);
   const step = (now)=>{
     const t = now-start;
-    if(t>=CLIP_DURATION){
-      drawClipFrame(id, CLIP_DURATION, true);
+    if(t>=dur){
+      drawClipFrame(id, dur, true);
+      if(c.steps) document.getElementById('clipCaption').textContent = clipCaptionFor(c,null);
       clipPlaying=false; clipRAF=null;
       if(clipIdx===CLIPS.findIndex(x=>x.id===id)){
         if((clipPlays[id]||0)>=MAX_REPEATS){
@@ -2256,7 +2323,7 @@ function playClip(){
       }
       return;
     }
-    drawClipFrame(id,t,false);
+    drawClipFrame(id,t,false); updateClipCaption(id,t);
     clipRAF = requestAnimationFrame(step);
   };
   clipRAF = requestAnimationFrame(step);
@@ -2265,9 +2332,13 @@ document.addEventListener('clip3d-ready', ()=>{ if(document.getElementById('mod-
 function clipDone(){
   const c = CLIPS[clipIdx];
   if(clipDoneSet[c.id]) return;
-  clipDoneSet[c.id] = true;
-  document.getElementById('clipDoneBtn').style.display='none';
-  addStar();
+  const idx = clipIdx;
+  gateConfirm(c.word+'?', ()=>{
+    if(clipDoneSet[c.id]) return;
+    clipDoneSet[c.id] = true;
+    if(clipIdx===idx) document.getElementById('clipDoneBtn').style.display='none';
+    addStar();
+  });
 }
 
 /* ============================================================
@@ -2510,6 +2581,67 @@ function speakDress(){
   speak(t); dressPlays++; updateDressDots();
 }
 
+/* ============================================================
+   GROWN-UP CONFIRM
+   The app can't see or hear the child, so a grown-up confirms. Opened with a 4-digit PIN.
+   The PIN is a convenience lock kept on this device only, not real security.
+============================================================ */
+const GATE = {state:'', buf:'', first:'', task:'', cb:null, mem:null};
+function gateLoadPin(){ try{ const v=localStorage.getItem('sp_pin'); if(v) return v; }catch(_){} return GATE.mem; }
+function gateSavePin(v){ GATE.mem=v; try{ if(v===null) localStorage.removeItem('sp_pin'); else localStorage.setItem('sp_pin',v); }catch(_){} }
+function gateConfirm(task, onYes){
+  GATE.task=task; GATE.cb=onYes;
+  document.getElementById('gateModal').classList.add('show');
+  gateStart(gateLoadPin() ? 'check' : 'set1');
+}
+function gateClose(){ document.getElementById('gateModal').classList.remove('show'); GATE.cb=null; GATE.buf=''; }
+function gateStart(state){
+  GATE.state=state; GATE.buf=''; if(state==='set1') GATE.first='';
+  const T=document.getElementById('gateTitle'), S=document.getElementById('gateSub');
+  const pad=document.getElementById('gatePad'), dots=document.getElementById('gateDots'), act=document.getElementById('gateActions');
+  const forgot=document.getElementById('gateForgot');
+  act.innerHTML=''; pad.style.display=''; dots.style.display=''; forgot.style.display = (state==='check') ? '' : 'none';
+  if(state==='set1'){ T.textContent='Grown-up set-up'; S.textContent='Choose a 4-digit PIN. Only a grown-up should know it.'; }
+  else if(state==='set2'){ T.textContent='Grown-up set-up'; S.textContent='Enter the same PIN once more.'; }
+  else if(state==='check'){ T.textContent='Grown-up check'; S.textContent='Enter your PIN.'; }
+  else if(state==='reset'){ T.textContent='Reset PIN'; S.textContent='For grown-ups: what is 7 × 8?'; }
+  else if(state==='ask'){
+    T.textContent='Did they do it?'; S.textContent=GATE.task; pad.style.display='none'; dots.style.display='none';
+    const yes=document.createElement('button'); yes.className='pill-btn primary'; yes.textContent='✅ Yes, they did it';
+    yes.onclick=()=>{ const cb=GATE.cb; gateClose(); if(cb) cb(); };
+    const no=document.createElement('button'); no.className='pill-btn ghost'; no.textContent='↩️ Not yet'; no.onclick=gateClose;
+    act.appendChild(yes); act.appendChild(no);
+  }
+  gateRenderPad(); gateRenderDots();
+}
+function gateLen(){ return GATE.state==='reset' ? 2 : 4; }
+function gateRenderPad(){
+  const pad=document.getElementById('gatePad'); pad.innerHTML='';
+  ['1','2','3','4','5','6','7','8','9','⌫','0',''].forEach(k=>{
+    const b=document.createElement('button'); b.textContent=k; if(!k){ b.style.visibility='hidden'; }
+    b.onclick=()=>gateKey(k); pad.appendChild(b);
+  });
+}
+function gateRenderDots(){
+  const d=document.getElementById('gateDots'); d.innerHTML='';
+  for(let i=0;i<gateLen();i++){ const x=document.createElement('span'); if(i<GATE.buf.length) x.className='on'; d.appendChild(x); }
+}
+function gateShake(){ const c=document.getElementById('gateCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+function gateKey(k){
+  if(!['set1','set2','check','reset'].includes(GATE.state)) return;
+  if(k==='⌫'){ GATE.buf=GATE.buf.slice(0,-1); gateRenderDots(); return; }
+  if(!k || GATE.buf.length>=gateLen()) return;
+  GATE.buf+=k; gateRenderDots();
+  if(GATE.buf.length<gateLen()) return;
+  const v=GATE.buf;
+  setTimeout(()=>{
+    if(GATE.state==='set1'){ GATE.first=v; gateStart('set2'); }
+    else if(GATE.state==='set2'){ if(v===GATE.first){ gateSavePin(v); gateStart('ask'); } else { gateShake(); gateStart('set1'); } }
+    else if(GATE.state==='check'){ if(v===gateLoadPin()) gateStart('ask'); else { gateShake(); GATE.buf=''; gateRenderDots(); } }
+    else if(GATE.state==='reset'){ if(v==='56'){ gateSavePin(null); gateStart('set1'); } else { gateShake(); GATE.buf=''; gateRenderDots(); } }
+  },120);
+}
+
 /* ---- Install + offline support (service worker) ---- */
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=>{
@@ -2564,9 +2696,10 @@ function makeArm(side){
   g.rotation.order='ZXY'; fox.add(g); return g;
 }
 const armL = makeArm(-1), armR = makeArm(1);
-for(const x of [-0.4,0.4]){ fox.add(mesh(new T.SphereGeometry(0.3,16,12),cream,x,-1.95,0.2).translateZ(0.2)); }
+const feet=[]; for(const x of [-0.4,0.4]){ const f=mesh(new T.SphereGeometry(0.3,16,12),cream,x,-1.95,0.4); fox.add(f); feet.push(f); }
 // soap + bubbles
 const soap = mesh(new T.SphereGeometry(0.3,20,14),M(0xF5C6E0,0.3),0.0,-0.4,1.1); soap.scale.set(1.3,0.8,0.9); soap.visible=false; scene.add(soap);
+const towel = mesh(new T.CapsuleGeometry(0.18,0.9,8,12),M(0x5FA8D3,0.8),0,-0.4,1.1); towel.rotation.z=Math.PI/2; towel.visible=false; scene.add(towel);
 const bubbles=[]; for(let i=0;i<10;i++){ const b=mesh(new T.SphereGeometry(0.12+0.03*(i%3),14,10),new T.MeshStandardMaterial({color:0xBFE4F5,transparent:true,opacity:0.7,roughness:0.1}),0,0,0); b.visible=false; scene.add(b); bubbles.push(b); }
 
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -2575,7 +2708,7 @@ function reset(){
   fox.position.set(0,0,0); fox.rotation.set(0,0,0); head.rotation.set(0,0,0); fox.scale.set(1,1,1);
   armL.rotation.set(0,0,0); armR.rotation.set(0,0,0);
   eyeL.scale.set(1,1,1); eyeR.scale.set(1,1,1); mouth.scale.set(1.3,0.35,0.5); mouth.position.y=-0.45;
-  earL.rotation.z=0.35; earR.rotation.z=-0.35; soap.visible=false; bubbles.forEach(b=>b.visible=false);
+  earL.rotation.z=0.35; earR.rotation.z=-0.35; soap.visible=false; towel.visible=false; feet.forEach(f=>{f.position.y=-1.95; f.position.z=0.4;}); head.position.y=0.55; armL.position.y=armR.position.y=-0.4; bubbles.forEach(b=>b.visible=false);
 }
 function pose(id,t,final,rm){
   reset();
@@ -2615,6 +2748,29 @@ function pose(id,t,final,rm){
     fox.scale.setScalar(1+0.03*pulse); mouth.scale.set(1.6,0.6,0.5);
     // chest-level hands: nudge arms up a little
     if(final){ armL.rotation.z=-0.7; armR.rotation.z=0.7; armL.rotation.x=armR.rotation.x=0; }
+  } else if(id==='dry'){
+    const rub = final?0: Math.sin(t/180);
+    armL.rotation.x = armR.rotation.x = -1.2;
+    armL.rotation.z = -0.5 + (final?0.4:0.05*rub); armR.rotation.z = 0.5 - (final?0.4:0.05*rub);
+    towel.visible = true; towel.position.set(0,-0.45+(final?0:0.04*rub),1.1);
+    mouth.scale.set(1.5,0.5,0.5);
+  } else if(id==='point'){
+    const k = final?1: ease(clamp(t/450));
+    armR.rotation.z = 0.15 + k*1.25; armR.rotation.x = -0.35*k;
+    head.rotation.y = 0.25*k;
+    if(!final) armR.rotation.z += s*Math.sin(t/200)*0.05*k;
+    mouth.scale.set(1.5,0.5,0.5);
+  } else if(id==='sit'){
+    const k = final?1: ease(clamp(t/1100));
+    fox.position.y = -0.45*k; fox.scale.set(1,1-0.18*k,1);
+    feet.forEach(f=>{ f.position.y=-1.95+0.5*k; f.position.z=0.4+0.9*k; });
+    armL.rotation.x = armR.rotation.x = -0.5*k;
+    mouth.scale.set(1.5,0.5,0.5);
+  } else if(id==='lap'){
+    fox.position.y = -0.45 + (final?0:s*Math.sin(t/600)*0.015); fox.scale.set(1,0.82,1);
+    feet.forEach(f=>{ f.position.y=-1.45; f.position.z=1.3; });
+    armL.rotation.x = armR.rotation.x = -1.0; armL.rotation.z = -0.3; armR.rotation.z = 0.3;
+    mouth.scale.set(1.5,0.5,0.5);
   } else if(id==='wash'){
     const rub = final?0: Math.sin(t/160);
     armL.rotation.x = armR.rotation.x = -1.2 - (final?0:0.05*rub);

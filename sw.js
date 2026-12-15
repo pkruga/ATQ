@@ -1,7 +1,7 @@
 // Star Path service worker: makes the app installable and usable offline.
 // App files are cached on install. Fonts, TensorFlow.js and the MobileNet model
 // (cross-origin) are cached the first time they are fetched, then served offline.
-const CACHE = 'star-path-v8';
+const CACHE = 'star-path-v9';
 const APP_FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png','./three-lite.js'];
 
 self.addEventListener('install', e => {
